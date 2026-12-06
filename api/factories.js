@@ -1,0 +1,43 @@
+import supabase from './db-client.js';
+import { requireAccess } from './access.js';
+import { recordActivity } from './activity-log.js';
+import { listCreators, saveCreator, removeCreator } from './entry-creator.js';
+
+export default async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  try {
+    const access = await requireAccess(req, res, req.method === 'GET' ? 'read' : req.method === 'DELETE' ? 'delete' : 'write', 'factories');
+    if (!access) return;
+    if (req.method === 'GET') {
+      const { data, error } = await supabase.from('factories').select('*').order('id', { ascending: false });
+      if (error) throw error;
+      const creators = await listCreators('factories');
+      return res.status(200).json(data.map(item => ({ ...item, creator_code: creators.find(entry => entry.record_id === item.id)?.creator_code || '', creator_username: creators.find(entry => entry.record_id === item.id)?.creator_username || '' })));
+    }
+    if (req.method === 'POST' || req.method === 'PUT') {
+      const { id, name, contact, phone, location, capacity, notes, creator_code } = req.body || {};
+      if (!name?.trim()) return res.status(400).json({ error: 'Factory name is required.' });
+      if (req.method === 'PUT' && !id) return res.status(400).json({ error: 'ID is required.' });
+      const payload = { name: name.trim(), contact: contact || '', phone: phone || '', location: location || '', capacity: capacity || '', notes: notes || '' };
+      const query = req.method === 'POST' ? supabase.from('factories').insert(payload) : supabase.from('factories').update(payload).eq('id', id);
+      const { data, error } = await query.select('*').single();
+      if (error) throw error;
+      await saveCreator(access, 'factories', data.id, access.membership.role === 'supreme' ? creator_code : null, req.method === 'POST');
+      await recordActivity(access, 'Factories', req.method === 'POST' ? 'created' : 'updated', data.id, data.name);
+      return res.status(req.method === 'POST' ? 201 : 200).json(data);
+    }
+    if (req.method === 'DELETE') {
+      const { id } = req.body || {};
+      if (!id) return res.status(400).json({ error: 'ID is required.' });
+      const { error } = await supabase.from('factories').delete().eq('id', id);
+      if (error) throw error;
+      await removeCreator('factories', id);
+      await recordActivity(access, 'Factories', 'deleted', id, `Factory #${id}`);
+      return res.status(200).json({ ok: true });
+    }
+    return res.status(405).json({ error: 'Method not allowed' });
+  } catch (err) { console.error('Factories API error:', err); return res.status(500).json({ error: err.message }); }
+}
