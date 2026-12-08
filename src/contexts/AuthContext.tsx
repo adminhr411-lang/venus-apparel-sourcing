@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import supabase from '../lib/supabase';
+import { apiRequest, apiJson } from '../lib/api';
 
 export type Membership = { id: number; user_id: string; user_code: string; email: string; role: 'supreme' | 'admin' | 'member'; active: boolean; permissions: Record<string, boolean> };
 type AuthState = { user: User | null; session: Session | null; membership: Membership | null; loading: boolean; accessError: string };
@@ -23,8 +24,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!session) { setMembership(null); setCheckedToken(''); setAccessError(''); return; }
     let active = true;
     const token = session.access_token;
-    const refresh = () => fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } }).then(async res => {
-      const data = await res.json();
+    const refresh = () => apiRequest('/api/me', { headers: { Authorization: `Bearer ${token}` } }).then(async res => {
+      const data = await apiJson<Membership & { error?: string }>(res);
       if (!res.ok) throw new Error(data.error || 'Access denied.');
       if (active) { setMembership(data); setAccessError(''); }
     }).catch(err => { if (active) { setMembership(null); setAccessError(err instanceof Error ? err.message : 'Could not check access.'); } }).finally(() => { if (active) setCheckedToken(token); });
