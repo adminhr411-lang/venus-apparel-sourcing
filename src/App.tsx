@@ -3,6 +3,7 @@ import { ArrowDownLeft, ArrowRight, ArrowUpRight, BarChart3, BriefcaseBusiness, 
 import './index.css';
 import './brand.css';
 import supabase from './lib/supabase';
+import { apiRequest } from './lib/api';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminPanel from './pages/AdminPanel';
@@ -43,7 +44,7 @@ async function authorizedFetch(url: string, options: RequestInit = {}) {
   if (!session) throw new Error('Your session has expired. Please sign in again.');
   const headers = new Headers(options.headers);
   headers.set('Authorization', `Bearer ${session.access_token}`);
-  return fetch(url, { ...options, headers });
+  return apiRequest(url, { ...options, headers });
 }
 
 function Workspace() {
@@ -71,6 +72,19 @@ function Workspace() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [exporting, setExporting] = useState<'excel' | 'pdf' | null>(null);
   const [printPending, setPrintPending] = useState(false);
+  const [connection, setConnection] = useState<'checking' | 'connected' | 'error'>('checking');
+  const [connectionError, setConnectionError] = useState('');
+
+  const checkConnection = useCallback(async () => {
+    setConnection('checking');
+    try {
+      const res = await authorizedFetch('/api/health');
+      const data = await res.json();
+      if (!res.ok || data.status !== 'connected') throw new Error(data.error || 'Connection failed.');
+      setConnection('connected'); setConnectionError('');
+    } catch (err) { setConnection('error'); setConnectionError(err instanceof Error ? err.message : 'Connection failed.'); }
+  }, []);
+  useEffect(() => { checkConnection(); }, [checkConnection]);
 
   const fetchAll = useCallback(async () => {
     try {
@@ -210,7 +224,7 @@ function Workspace() {
     </aside>
     {menuOpen && <div className="mobile-overlay" onClick={() => setMenuOpen(false)} />}
     <main className="main-area">
-      <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu size={22} /></button><div className="breadcrumb">Workspace <span>/</span> <strong>{nav.find(n => n.id === tab)?.label}</strong></div><div className="topbar-right"><div className="today-pill"><CalendarDays size={16} /> {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</div><div className="top-avatar">VA</div></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu size={22} /></button><div className="breadcrumb">Workspace <span>/</span> <strong>{nav.find(n => n.id === tab)?.label}</strong></div><div className="topbar-right"><button className={'connection-pill ' + connection} onClick={checkConnection} title={connection === 'error' ? connectionError + ' Click to retry.' : 'Database connection · click to check again'}><span className="connection-dot" />{connection === 'connected' ? 'Connected' : connection === 'checking' ? 'Checking...' : 'Retry connection'}</button><div className="today-pill"><CalendarDays size={16} /> {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</div><div className="top-avatar">VA</div></div></header>
       <div className="content">
         {error && <div className="error-banner"><span>{error}</span><button onClick={() => { setLoading(true); fetchAll(); }}>Try Again <ArrowRight size={15} /></button><button onClick={() => setError('')} aria-label="Close"><X size={16}/></button></div>}
         {!loading && canView('reports') && tab !== 'dashboard' && <div className="export-actions export-global"><span>Export &amp; Print</span><button className="btn btn-secondary" onClick={downloadExcel} disabled={!!exporting}><Download size={16}/>{exporting === 'excel' ? 'Preparing...' : 'Download Excel'}</button><button className="btn btn-secondary" onClick={downloadPDF} disabled={!!exporting}><Download size={16}/>{exporting === 'pdf' ? 'Preparing...' : 'Download PDF'}</button><button className="btn btn-secondary" onClick={() => { setPrintPending(true); setTab('reports'); }} disabled={!!exporting}><Printer size={16}/> Print Report</button></div>}
