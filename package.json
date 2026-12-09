@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "smoke": "node scripts/smoke.mjs",
+    "security-check": "node scripts/security-check.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },
