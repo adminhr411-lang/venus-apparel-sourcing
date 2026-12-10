@@ -1,0 +1,20 @@
+VENUS APPAREL SOURCING — FIREBASE MIGRATION CHECKLIST
+
+STATUS: Firebase is NOT connected. The live app still uses Supabase for sign-in, users, permissions, orders, cash, and reports. Do not remove Supabase until a complete migration is tested.
+
+1. Set up a Firebase project with Firebase Authentication and Cloud Firestore. Enable a server-side environment for Firebase Admin SDK; never put a service-account private key in frontend code.
+2. Migrate the current database collections:
+   workspace_users + workspace_user_codes + workspace_permissions -> users (role, active, userCode, sectionPermissions)
+   sources + source_refs + source_ref_phones -> sources
+   factories -> factories
+   orders + order_details + order_schedule + order_items -> orders
+   transactions -> transactions
+   entry_creators -> creator fields on each record
+   activity_logs -> activityLogs
+   signup_requests -> signupRequests
+3. Replace the current Supabase Auth username-to-internal-email sign-in with Firebase Auth; keep pending accounts unable to read data until the supreme owner approves. Existing Supabase password hashes cannot be assumed portable: users will need new credentials or a verified migration path.
+4. Replace all /api/* Supabase queries with Firebase Admin SDK queries. Verify identity tokens server-side, enforce supreme-only deletion and administration, and check per-section access on every route.
+5. Deploy restrictive Firestore Security Rules before importing private records. Do not expose collections directly to unauthenticated browsers.
+6. Migrate records and verify that IDs, creator attribution, commission calculations, petty cash, exports, signup approvals, and audit history match the old system. Cut over only after end-to-end testing and a backup.
+
+A Firebase project and its configuration are not available in this workspace. This document is a migration plan, not a Firebase integration or deployment.
