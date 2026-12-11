@@ -2,7 +2,7 @@ const base = (process.env.APP_URL || 'https://9q9tek.vercel.app').replace(/\/$/,
 const checks = [
   { path: '/', status: 200, type: 'text/html' },
   { path: '/api/me', status: 401, type: 'application/json' },
-  { path: '/api/health', status: 401, type: 'application/json' },
+  { path: '/api/me?health=1', status: 401, type: 'application/json' },
   { path: '/api/signup-request', status: 405, type: 'application/json' },
   { path: '/images/venus-logo.jpg', status: 200, type: 'image/jpeg' },
 ];

@@ -1,7 +1,7 @@
 import supabase from './db-client.js';
-import { requireAccess } from './access.js';
-import { recordActivity } from './activity-log.js';
-import { listCreators, saveCreator, removeCreator } from './entry-creator.js';
+import { requireAccess } from '../server-lib/access.js';
+import { recordActivity } from '../server-lib/activity-log.js';
+import { listCreators, saveCreator, removeCreator } from '../server-lib/entry-creator.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');

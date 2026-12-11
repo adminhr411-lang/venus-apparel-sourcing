@@ -78,7 +78,7 @@ function Workspace() {
   const checkConnection = useCallback(async () => {
     setConnection('checking');
     try {
-      const res = await authorizedFetch('/api/health');
+      const res = await authorizedFetch('/api/me?health=1');
       const data = await res.json();
       if (!res.ok || data.status !== 'connected') throw new Error(data.error || 'Connection failed.');
       setConnection('connected'); setConnectionError('');

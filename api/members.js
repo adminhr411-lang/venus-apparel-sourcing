@@ -1,5 +1,5 @@
 import supabase from './db-client.js';
-import { requireAccess, SECTIONS } from './access.js';
+import { requireAccess, SECTIONS } from '../server-lib/access.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
