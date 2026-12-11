@@ -2,6 +2,8 @@
 
 Deploy this repository as a **Vite** project from the repository root. The site is built to `dist` and the JavaScript files in `api/` are Vercel Serverless Functions; no Express server or `npm start` is required.
 
+**Hobby function count:** Vercel's [runtime documentation](https://vercel.com/docs/functions/runtimes#functions-created-per-deployment) says Vite-style direct `api/` functions have a limit of 12 per deployment on Hobby. This project now has exactly **12 JavaScript files in `api/`** (10 callable endpoints plus the two pre-existing database helpers). Shared logic lives in `server-lib/` outside `api/`, and the database diagnostic is served by `/api/me?health=1` instead of a separate function. Do not add another file inside `api/` without consolidating an endpoint first.
+
 - Framework preset: **Vite**
 - Build command: `npm run build`
 - Output directory: `dist`
@@ -14,7 +16,7 @@ After deployment, `/api/me` should return JSON (`401` while signed out). If it r
 
 ## Go-live checks
 
-1. Run `npm ci && npm run build` before deploying.
+1. Run `npm ci && npm run build` before deploying, then `npm run db:check` to verify the Supabase connection and all 15 required tables. Tables have already been created in the connected Supabase project; this script checks them, it does not create them in a different project.
 2. Deploy to Vercel and run `npm run smoke` to check the live homepage, API routes, and logo. To test a different deployment, set `APP_URL` to that deployment's address when running the command.
 3. Sign in with the supreme account. Confirm that the connection badge says **Connected**, the dashboard loads, and the Admin Panel lists users and pending requests.
 4. Test creating and editing one non-sensitive entry, confirm that the correct User ID appears, and remove that test entry with the supreme account.

@@ -15,7 +15,7 @@ const anonymous = createClient(url, key, { auth: { persistSession: false, autoRe
 let unsafe = false;
 for (const table of ['workspace_users', 'sources', 'factories', 'orders', 'transactions', 'signup_requests']) {
   const { data, error } = await anonymous.from(table).select('id').limit(1);
-  if (error) { console.log(`CHECK ${table}: ${error.message}`); continue; }
+  if (error) { unsafe = true; console.error(`FAIL ${table}: could not verify anonymous access (${error.message}).`); continue; }
   if (data?.length) { unsafe = true; console.error(`UNSAFE ${table}: anonymous visitors can read records.`); }
   else console.log(`OK ${table}: anonymous query returned no records.`);
 }

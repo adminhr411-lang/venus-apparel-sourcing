@@ -18,3 +18,4 @@ STATUS: Firebase is NOT connected. The live app still uses Supabase for sign-in,
 6. Migrate records and verify that IDs, creator attribution, commission calculations, petty cash, exports, signup approvals, and audit history match the old system. Cut over only after end-to-end testing and a backup.
 
 A Firebase project and its configuration are not available in this workspace. This document is a migration plan, not a Firebase integration or deployment.
+IMPORTANT FOR GITHUB: The current repository is Supabase code. Do not label or publish it as a Firebase/Firestore app. A real Firebase cutover must be completed and tested before replacing the working deployment or moving private records.
